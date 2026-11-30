@@ -57,6 +57,8 @@ class InventoryTests(Fixture):
             "store_bytes": "62.1 GB", "n_variants": "11,191,070",
             "top_hits": "p < 5e-04: 34,567 · p < 5e-06: 1,200 · p < 5e-08: 10",
             "has_hm3": "yes", "has_rho": "no", "n_clumped": None,
+            "has_clumps": "succeeded", "n_loci_5e8": "7", "n_unclumped_5e8": "0",
+            "clumps_provenance": "EUR fixture-eur (aaaaaaaaaaaa)",
             "n_analyses": "4", "median_sample_size": "200", "ancestry": "AFR 1 · EUR 2 · unassigned 1",
         })
         self.assertEqual(row["label"], "dense-new")
@@ -74,7 +76,70 @@ class InventoryTests(Fixture):
     def test_the_row_holds_the_ticket_fields_and_no_others(self) -> None:
         self.assertEqual(sorted(self.shown["OGS-00001"]), sorted([
             "store_id", "url", "label", "description", "summary", "facts", "why_na", "layout", "completion_state", "format_version", "built_with", "last_built", "coverage", "status", "store_bytes",
-            "n_variants", "top_hits", "has_hm3", "has_rho", "n_clumped", "n_analyses", "median_sample_size", "ancestry"]))
+            "n_variants", "top_hits", "has_hm3", "has_rho", "n_clumped", "n_analyses", "median_sample_size", "ancestry",
+            "has_clumps", "n_loci_5e8", "n_unclumped_5e8", "clumps_provenance"]))
+
+
+class ClumpsTests(Fixture):
+    """Clumps facts come from the committed Validation Record (#454)."""
+
+    def with_observed(self, observed: dict) -> dict:
+        record = self.registry / "OGS-00001" / "validation.yaml"
+        original = record.read_text()
+        self.addCleanup(record.write_text, original)
+        validation = yaml.safe_load(original)
+        validation["observed"].update(observed)
+        record.write_text(yaml.safe_dump(validation))
+        return stores_view.stores_view(collected(self.registry))["inventory"][0]
+
+    def test_recorded_clumps_and_ld_store_identities_appear_on_the_tile(self) -> None:
+        row = self.with_observed({
+            "has_clumps": True, "n_loci_5e8": 1234, "n_unclumped_5e8": 0,
+            "clumps_provenance": {
+                "ld_stores": {"EUR": {"name": "panel-v2", "provenance_sha256": "a" * 64,
+                                      "location": "/data/secret/fixture-ld-store"}},
+                "ld_stores_y": {"EUR": {"name": "panel-y", "provenance_sha256": "b" * 64}},
+                "ld_stores_mt": {"AFR": {"name": "/data/private/mt", "provenance_sha256": "c" * 64}},
+            },
+        })
+        facts = {fact["label"]: fact["display"] for fact in row["facts"]}
+        self.assertEqual(facts["Clumps step"], "succeeded")
+        self.assertEqual(facts["5e-8 loci"], "1,234")
+        self.assertEqual(facts["5e-8 unclumped"], "0")
+        self.assertEqual(facts["Clumps LD Stores"],
+                         "EUR panel-v2 (aaaaaaaaaaaa) · EUR Y panel-y (bbbbbbbbbbbb) · AFR MT cccccccccccc")
+        self.assertNotIn("fixture-ld-store", json.dumps(row))
+        self.assertNotIn("/data/private", json.dumps(row))
+
+    def test_a_successful_step_without_reported_counts_keeps_them_missing(self) -> None:
+        row = self.with_observed({
+            "has_clumps": True, "n_loci_5e8": None, "n_unclumped_5e8": None,
+            "clumps_provenance": {"ld_stores": {}},
+        })
+        self.assertEqual(row["has_clumps"]["display"], "succeeded")
+        for key in ("n_loci_5e8", "n_unclumped_5e8", "clumps_provenance"):
+            with self.subTest(key=key):
+                self.assertIsNone(row[key]["text"])
+                self.assertEqual(row[key]["display"], "n/a")
+                self.assertTrue(row[key]["gap"])
+
+    def test_missing_and_failed_steps_are_distinct(self) -> None:
+        missing = self.shown["OGS-00003"]["has_clumps"]
+        self.assertEqual(missing["display"], "n/a")
+        self.assertTrue(missing["gap"])
+        failed = self.with_observed({"has_clumps": False})["has_clumps"]
+        self.assertEqual(failed["display"], "failed")
+        self.assertIsNone(failed["gap"])
+
+    def test_malformed_provenance_displays_a_gap_without_the_bad_value(self) -> None:
+        row = self.with_observed({
+            "clumps_provenance": {"ld_stores": {"EUR": {
+                "provenance_sha256": "/data/private/receipt", "location": "/data/private/panel",
+            }}},
+        })
+        self.assertEqual(row["clumps_provenance"]["display"], "n/a")
+        self.assertIn("provenance", row["clumps_provenance"]["gap"])
+        self.assertNotIn("private", json.dumps(row))
 
 
 class TileTests(Fixture):
@@ -290,7 +355,8 @@ class BuiltRowsTests(Fixture):
 class CauseTests(Fixture):
     """Every blank names its true cause: an unbuilt Store waits for no backfill, and a built one's gap is the record's."""
 
-    OBSERVED = ("store_bytes", "n_variants", "top_hits", "has_hm3", "has_rho", "n_clumped")
+    OBSERVED = ("store_bytes", "n_variants", "top_hits", "has_hm3", "has_rho", "n_clumped",
+                "has_clumps", "n_loci_5e8", "n_unclumped_5e8", "clumps_provenance")
 
     def test_a_candidate_with_no_validation_record_is_not_built_yet_in_every_observed_field(self) -> None:
         for field in self.OBSERVED:
@@ -555,7 +621,7 @@ class NoObservedBlockTests(Fixture):
         cls.row = {r["store_id"]: r for r in stores_view.stores_view(collected(cls.registry))["inventory"]}["OGS-00009"]
 
     def test_a_built_store_whose_record_has_no_observed_block_says_so_and_not_the_backfill(self) -> None:
-        for field in ("store_bytes", "n_variants", "top_hits", "has_hm3", "has_rho", "n_clumped"):
+        for field in CauseTests.OBSERVED:
             with self.subTest(field=field):
                 self.assertEqual(self.row[field]["gap"], "the Validation Record has no observed block")
 

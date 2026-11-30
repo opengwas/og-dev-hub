@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import re
 from typing import Any, Mapping
 
 from ogstores import bundle as release_bundle
@@ -31,6 +32,12 @@ HM3_UNRECORDED = "no record says how the HM3 step ended"
 COUNTS = "counts come with opengwasdb#488"
 CLUMPED = "pending opengwasdb-stores#507"
 FORMAT_UNRECORDED = "no format version is recorded in the Validation Record"
+CLUMPS_UNRECORDED = "no result for the Clumps step is recorded"
+LOCI_UNRECORDED = "the Validation Record has no 5e-8 locus count"
+UNCLUMPED_UNRECORDED = "the Validation Record has no 5e-8 unclumped count"
+CLUMPS_PROVENANCE_UNRECORDED = "the Validation Record has no Clumps LD Store identities"
+SHA256 = re.compile(r"[0-9a-f]{64}")
+CLUMPS_LD_MAPS = {"ld_stores": None, "ld_stores_y": "Y", "ld_stores_mt": "MT"}
 
 
 def cell(value: Any = None, gap: str | None = None) -> dict[str, Any]:
@@ -62,24 +69,64 @@ def _is_count(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
-def _observed_count(observed: Mapping[str, Any], key: str, *, null_gap: str) -> dict[str, Any]:
-    """A count of the Validation Record's `observed`: absent is the backfill's to fill, `null` is `null_gap`'s."""
+def _observed_count(
+    observed: Mapping[str, Any], key: str, *, null_gap: str, missing_gap: str = BACKFILL,
+) -> dict[str, Any]:
+    """A count of the Validation Record's `observed`, with gaps for absent and null values."""
     if key not in observed:
-        return cell(gap=BACKFILL)
+        return cell(gap=missing_gap)
     value = observed[key]
     if value is None:
         return cell(gap=null_gap)
     return cell(value) if _is_count(value) else cell(gap=f"observed.{key} {value!r} is not a count")
 
 
-def _flag(observed: Mapping[str, Any], key: str, *, null_gap: str) -> dict[str, Any]:
+def _flag(
+    observed: Mapping[str, Any], key: str, *, null_gap: str, missing_gap: str = BACKFILL,
+) -> dict[str, Any]:
     if key not in observed:
-        return cell(gap=BACKFILL)
+        return cell(gap=missing_gap)
     try:
         value = release_bundle.observed_flag(observed, key)
     except ValueError as error:
         return cell(gap=str(error))
     return cell(value) if value is not None else cell(gap=null_gap)
+
+
+def _identity_label(value: Any) -> str | None:
+    """A name suitable for display, with path-like values left out."""
+    if isinstance(value, str) and value.strip() and "/" not in value and "\\" not in value:
+        return value.strip()
+    return None
+
+
+def _clumps_provenance(observed: Mapping[str, Any]) -> dict[str, Any]:
+    """Project the recorded LD Store identities to fields the Store tile can show."""
+    provenance = observed.get("clumps_provenance")
+    if provenance is None:
+        return cell(gap=CLUMPS_PROVENANCE_UNRECORDED)
+    if not isinstance(provenance, Mapping):
+        return cell(gap="the Validation Record's Clumps provenance is not a mapping")
+    identities = []
+    for key, chromosome in CLUMPS_LD_MAPS.items():
+        if key not in provenance:
+            continue
+        stores = provenance[key]
+        if not isinstance(stores, Mapping):
+            return cell(gap=f"the Clumps provenance's {key} is not a mapping")
+        for ancestry in sorted(stores, key=str):
+            identity = _mapping(stores[ancestry])
+            label = _identity_label(ancestry)
+            digest = identity.get("provenance_sha256")
+            if label is None or not isinstance(digest, str) or SHA256.fullmatch(digest) is None:
+                return cell(gap=f"the Clumps provenance's {key} has an incomplete LD Store identity")
+            identities.append({
+                "ancestry": label,
+                "chromosome": chromosome,
+                "name": _identity_label(identity.get("name")),
+                "provenance_sha256": digest,
+            })
+    return cell(identities) if identities else cell(gap=CLUMPS_PROVENANCE_UNRECORDED)
 
 
 def _top_hits(build: Mapping[str, Any], observed: Mapping[str, Any]) -> dict[str, Any]:
@@ -191,7 +238,8 @@ def row(bundle: release_bundle.Bundle) -> dict[str, Any]:
     if unbuilt or no_block:
         # Nothing was built (or nothing observed): no backfill or engine release will fill these.
         observed_cells = {k: cell(gap=unbuilt or no_block) for k in
-                          ("store_bytes", "n_variants", "top_hits", "has_hm3", "has_rho", "n_clumped")}
+                          ("store_bytes", "n_variants", "top_hits", "has_hm3", "has_rho", "n_clumped",
+                           "has_clumps", "n_loci_5e8", "n_unclumped_5e8", "clumps_provenance")}
     else:
         observed_cells = {
             "store_bytes": _observed_count(observed, "store_bytes", null_gap=BACKFILL),
@@ -199,6 +247,11 @@ def row(bundle: release_bundle.Bundle) -> dict[str, Any]:
             "top_hits": _top_hits(build, observed),
             "has_hm3": _flag(observed, "has_hm3", null_gap=HM3_UNRECORDED),
             "has_rho": _flag(observed, "has_rho", null_gap="the recipe builds no Rho Matrix, so whether the Store holds one is unknown until opengwasdb#488"),
+            "has_clumps": _flag(observed, "has_clumps", null_gap=CLUMPS_UNRECORDED, missing_gap=CLUMPS_UNRECORDED),
+            "n_loci_5e8": _observed_count(observed, "n_loci_5e8", null_gap=LOCI_UNRECORDED, missing_gap=LOCI_UNRECORDED),
+            "n_unclumped_5e8": _observed_count(observed, "n_unclumped_5e8", null_gap=UNCLUMPED_UNRECORDED,
+                                              missing_gap=UNCLUMPED_UNRECORDED),
+            "clumps_provenance": _clumps_provenance(observed),
             "n_clumped": (cell(gap=CLUMPED) if observed.get("n_clumped") is None
                           else _observed_count(observed, "n_clumped", null_gap=CLUMPED)),
         }

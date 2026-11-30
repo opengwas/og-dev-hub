@@ -51,7 +51,11 @@ def make_registry(root: Path, *, ld_run: bool = False) -> Path:
         validation={"status": "passed", "validated_at": "2026-11-13T09:30:00Z", "build_environment": {"opengwasdb_version": "0.9.1"},
                     "observed": {
             "format_version": "1.2", "n_analyses": 4, "n_variants": 11191070, "store_bytes": 62_100_000_000, "has_hm3": True, "has_rho": False,
-            "n_top_hits": {"5e-08": 10, "5e-06": 1200, "5e-04": 34567}}},
+            "n_top_hits": {"5e-08": 10, "5e-06": 1200, "5e-04": 34567},
+            "has_clumps": True, "n_loci_5e8": 7, "n_unclumped_5e8": 0,
+            "clumps_provenance": {
+                "ld_stores": {"EUR": {"name": "fixture-eur", "provenance_sha256": "a" * 64}},
+            }}},
         analyses=ANALYSES_DENSE,
     )
     write_bundle(

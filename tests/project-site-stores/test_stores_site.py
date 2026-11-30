@@ -133,6 +133,11 @@ class StoresScript(unittest.TestCase):
         self.assertRegex(by_id["store-OGS-00001"], r"Built with\s*opengwasdb 0\.9\.1")
         self.assertRegex(by_id["store-OGS-00001"], r"Last built\s*2026-11-13")
         self.assertRegex(by_id["store-OGS-00001"], r"Format\s*1\.2")
+        self.assertRegex(by_id["store-OGS-00001"], r"Clumps step\s*succeeded")
+        self.assertRegex(by_id["store-OGS-00001"], r"5e-8 loci\s*7")
+        self.assertRegex(by_id["store-OGS-00001"], r"5e-8 unclumped\s*0")
+        self.assertIn("EUR fixture-eur (aaaaaaaaaaaa)", by_id["store-OGS-00001"])
+        self.assertRegex(by_id["store-OGS-00003"], r"Clumps step\s*n/a")
         self.assertRegex(by_id["store-OGS-00003"], r"Completion\s*observed only")
         tags = {t["id"]: t["tagClass"] for t in gwas}
         self.assertEqual(tags["store-OGS-00001"], "tag tag-ok")        # validated
