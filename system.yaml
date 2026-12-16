@@ -52,7 +52,7 @@ repos:
   - {name: ogquery, visibility: null}            # new, opengwasdb#450
   - {name: ogld, visibility: private, status: merging into opengwasdb, then archived}
   - {name: ogdb-api, visibility: private}
-  - {name: opengwas-gateway, visibility: public}
+  - {name: opengwas-gateway, visibility: private}
   - {name: opengwasdb-website, visibility: public}
   - {name: ogdb-dashboard, visibility: private}
   - {name: og-dev-hub, visibility: public}
