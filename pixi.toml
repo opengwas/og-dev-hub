@@ -31,11 +31,11 @@ og-dev-hub = { path = ".", editable = true }
 # so this brings in no second copy of anything here. Every call passes the
 # registry root it reads: an installed `ogstores` does not know where a
 # registry checkout is. It also ships `ld_registry`, whose `index.resource_rows` reads the
-# LD Store Registry (og-dev-hub#10). The pin is opengwasdb-stores' `main` at 48cadac8 (25 Dec), the
-# merge of PR #635: the LD Store Registry renumbered to the CPRA references, whose records carry
-# fields (`access_posture`, `chromosomes`, `provenance.cpra_normal_form`) the 768c4326 reader refused,
-# and `ld_registry` importable again from an installed copy (#635 moved `ACCESS_POSTURES`).
-ogstores = { git = "https://github.com/opengwas/opengwasdb-stores", rev = "48cadac8d6230510627438def71309966610f26b" }
+# LD Store Registry (og-dev-hub#10). The pin is opengwasdb-stores' `main` at e332a1c0 (25 Dec), the
+# merge of PR #637: each status's meaning (`bundle.RELEASE_STATUS_MEANINGS`,
+# `ld_registry.record.STATUS_MEANINGS`), which the Stores page's glossary reads, and #636's
+# CPRA panel declarations (`cpra_panel.sources`), which the 48cadac8 reader refused.
+ogstores = { git = "https://github.com/opengwas/opengwasdb-stores", rev = "e332a1c0e00b4d86a6753142f8bfa90d37e39412" }
 # The engine, which `ogstores` reads every `analyses.tsv` through (`bundle.manifest_summary`,
 # og-dev-hub#16): no lighter owner of that read exists. The real cost is the engine's own
 # dependencies (numpy, zarr, pandas, scipy, scikit-learn, pysam, ...): about 40 wheels and 1.1 GB

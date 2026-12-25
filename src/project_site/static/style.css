@@ -218,6 +218,11 @@ select { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid 
 .tile-more { margin-top: 10px; padding-top: 2px; border-top: 1px solid var(--rule); font-size: 13px; }
 .tile-more h3 { margin: 10px 0 4px; font-size: 13px; }
 .tile-why { margin: 0; padding-left: 18px; }
+.glossary-panel { margin: 0 0 12px; padding: 10px 14px; font-size: 13px; }
+.glossary-panel summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.glossary-panel h3 { margin: 12px 0 6px; font-size: 13px; }
+.status-glossary { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; align-items: baseline; }
+.status-glossary dd { margin: 0; }
 td { min-width: 6rem; }
 td:first-child { white-space: nowrap; }
 
