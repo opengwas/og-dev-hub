@@ -170,7 +170,7 @@ def run(workload: str, version: str, started: str, load: float, stores: list[dic
 
 # ---------------------------------------------------------------------------
 # The LD Store Registry (og-dev-hub#10): `stores/ld/OGL-NNNNN/record.yaml` and the LD panels' `resource.yaml`.
-# Each record is shaped as the real ones at opengwasdb-stores 75fe637a are (docs/spec/ld-store-registry.md); each
+# Each record is shaped as the real ones at opengwasdb-stores bae9d185 are (docs/spec/ld-store-registry.md); each
 # `location` is a host path, which the site must never carry.
 # ---------------------------------------------------------------------------
 
@@ -188,7 +188,7 @@ def ld_record(ld_id: str, kind: str, status: str, **fields) -> dict:
     }
     measured = {"store_bytes": 79_278_843_340, **fields.pop("measured", {})}
     return {
-        "ld_id": ld_id, "kind": kind, "label": f"hgdp1kgp-v2-EUR-k10-{ld_id[-2:]}", "status": status, "licence": "to confirm",
+        "ld_id": ld_id, "kind": kind, "label": f"hgdp1kgp-v2-EUR-k10-{ld_id[-2:]}", "status": status, "licence": "to confirm", "access_posture": "public",
         "used_for": "Data API LD: matrix, region, proxies, clump", "issue": "ogld#7",
         "rebuild": {"repository": "opengwas/ogld", "version": "0.5.0", "script": "ogld build",
                     "commands": [f"pixi run -e dev ogld build {LD_HOST_PATH}/{ld_id}.store"]},
@@ -202,7 +202,7 @@ LD_PANEL = {
     "genome_build": "GRCh38", "location": "/data/opengwasdb/reference/fixture/panel",
     "ld": {"representation": "eigendecomposition", "n_blocks": {"AMR": 1357}, "bytes": {"AMR": 21_012_529_996}},
     "source": {"cohort": "gnomAD v3.1.2 HGDP+1kGP, AMR samples only", "n_individuals": {"AMR": 345}},
-    "ld_ids": {"AMR": "OGL-00005"}, "used_for": "reference completion (opengwasdb complete-dense)", "licence": "to confirm",
+    "ld_ids": {"AMR": "OGL-00005"}, "used_for": "reference completion (opengwasdb complete-dense)", "licence": "to confirm", "access_posture": "public",
     "status": "available", "index_notes": "Built from /data/opengwasdb/reference/fixture/runs/receipt.json (log:/data/x/log.txt, see '/data/y/z.txt', file:///data/w/v.txt).",
 }
 
