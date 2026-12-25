@@ -224,17 +224,21 @@ class GapTests(Fixture):
 
     def test_each_missing_field_is_a_gap_naming_what_fills_it(self) -> None:
         old = self.shown["OGS-00003"]
-        for field in ("store_bytes", "has_hm3", "has_rho", "top_hits"):
+        for field in ("store_bytes", "has_hm3", "top_hits"):
             with self.subTest(field=field):
                 self.assertEqual((old[field]["text"], old[field]["gap"]), (None, self.BACKFILL))
 
     def test_a_count_the_record_left_null_waits_for_the_engine(self) -> None:
         self.assertEqual(self.shown["OGS-00002"]["n_variants"]["gap"], "counts come with opengwasdb#488")
 
-    def test_a_store_without_a_top_hit_index_says_not_computed(self) -> None:
-        gap = self.shown["OGS-00002"]["top_hits"]["gap"]
-        self.assertTrue(gap.startswith("not computed"), gap)
-        self.assertIn("post.top_hits", gap)
+    def test_a_recipe_without_post_top_hits_does_not_decide_the_cell(self) -> None:
+        """A build writes the Top-Hit Index whatever `post.top_hits` says (every 0.4.0 recipe says false), so the
+        recipe is not read: OGS-00002's recipe says false and its record has no count yet, which is the backfill's."""
+        self.assertEqual(self.shown["OGS-00002"]["top_hits"]["gap"], self.BACKFILL)
+
+    def test_a_ragged_store_holds_no_rho_matrix_without_waiting_for_its_record(self) -> None:
+        """Only a Dense Store, or a Hybrid's Dense Component, holds one (opengwasdb store-format spec, `rho/`)."""
+        self.assertEqual((self.shown["OGS-00003"]["has_rho"]["text"], self.shown["OGS-00003"]["has_rho"]["gap"]), ("no", None))
 
     def test_a_null_top_hit_count_on_an_indexed_store_waits_for_the_engine(self) -> None:
         stores_dir = self.registry
@@ -518,31 +522,23 @@ class LdBenchmarkingTests(Fixture):
         self.assertFalse([i for i in unmeasured if i.startswith("OGL-")])
 
 
-class DeclaredTopHitsTests(unittest.TestCase):
-    """The recipe's top-hit rule is `ogstores.plan.declared_top_hits`'s, not a second copy of it."""
+class TopHitsTests(unittest.TestCase):
+    """The counts are the Validation Record's alone: the recipe's `post.top_hits` is not read."""
 
     COUNTS = {"n_top_hits": {"5e-08": 3}}
 
-    def top_hits(self, build: dict, observed: dict) -> dict:
+    def top_hits(self, observed: dict) -> dict:
         from project_site.collect import inventory
-        return inventory._top_hits(build, observed)
+        return inventory._top_hits(observed)
 
-    def test_the_hyphenated_alias_declares_the_index(self) -> None:
-        got = self.top_hits({"post": {"top-hits": True}}, self.COUNTS)
-        self.assertEqual(got["value"], [{"threshold": "5e-08", "count": 3}])
-        self.assertTrue(self.top_hits({"post": {"top-hits": False}}, self.COUNTS)["gap"].startswith("not computed"))
+    def test_the_record_s_counts_are_drawn(self) -> None:
+        self.assertEqual(self.top_hits(self.COUNTS)["value"], [{"threshold": "5e-08", "count": 3}])
 
-    def test_a_recipe_with_no_key_does_not_declare_it(self) -> None:
-        self.assertTrue(self.top_hits({"post": {}}, self.COUNTS)["gap"].startswith("not computed"))
-        self.assertTrue(self.top_hits({}, self.COUNTS)["gap"].startswith("not computed"))
-
-    def test_a_value_that_is_not_a_boolean_is_a_gap_carrying_the_owners_message(self) -> None:
-        self.assertEqual(self.top_hits({"post": {"top_hits": "yes"}}, self.COUNTS)["gap"],
-                         "post.top_hits is 'yes'; it is true or false")
+    def test_a_null_count_waits_for_the_engine(self) -> None:
+        self.assertEqual(self.top_hits({"n_top_hits": None})["gap"], "counts come with opengwasdb#488")
 
     def test_a_bad_count_is_refused_by_the_one_count_rule(self) -> None:
-        got = self.top_hits({"post": {"top_hits": True}}, {"n_top_hits": {"5e-08": -1}})
-        self.assertEqual(got["gap"], "observed.n_top_hits[5e-08] -1 is not a count")
+        self.assertEqual(self.top_hits({"n_top_hits": {"5e-08": -1}})["gap"], "observed.n_top_hits[5e-08] -1 is not a count")
 
 
 class NoObservedBlockTests(Fixture):

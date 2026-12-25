@@ -22,13 +22,13 @@ import json
 from typing import Any, Mapping
 
 from ogstores import bundle as release_bundle
-from ogstores import plan
 
 from project_site.shapes import mapping as _mapping
 
 BACKFILL = "recorded from opengwasdb-stores#502's backfill"
 HM3_UNRECORDED = "no record says how the HM3 step ended"
 COUNTS = "counts come with opengwasdb#488"
+RHO_UNRECORDED = "the recipe builds no Rho Matrix, so whether the Store holds one is unknown until opengwasdb#488"
 CLUMPED = "pending opengwasdb-stores#507"
 FORMAT_UNRECORDED = "no format version is recorded in the Validation Record"
 
@@ -82,14 +82,12 @@ def _flag(observed: Mapping[str, Any], key: str, *, null_gap: str) -> dict[str, 
     return cell(value) if value is not None else cell(gap=null_gap)
 
 
-def _top_hits(build: Mapping[str, Any], observed: Mapping[str, Any]) -> dict[str, Any]:
-    """The count at each threshold, as `top_hit_counts_text` encodes it, or "not computed" when the recipe has no index."""
-    try:
-        declared = plan.declared_top_hits(dict(_mapping(build.get("post"))))
-    except ValueError as error:
-        return cell(gap=str(error))
-    if not declared:
-        return cell(gap="not computed: the Build Recipe's post.top_hits is not true")
+def _top_hits(observed: Mapping[str, Any]) -> dict[str, Any]:
+    """The count at each threshold, as `top_hit_counts_text` encodes it.
+
+    The recipe's `post.top_hits` is not read: a build writes the Top-Hit Index whatever it says (every 0.4.0
+    recipe says false, and every 0.4.0 Store holds one), so only the Validation Record's counts are evidence.
+    """
     if "n_top_hits" not in observed:
         return cell(gap=BACKFILL)
     try:
@@ -103,6 +101,14 @@ def _top_hits(build: Mapping[str, Any], observed: Mapping[str, Any]) -> dict[str
         if not _is_count(count):
             return cell(gap=f"observed.n_top_hits[{threshold}] {count!r} is not a count")
     return cell([{"threshold": threshold, "count": count} for threshold, count in counts.items()])
+
+
+def _has_rho(build: Mapping[str, Any], observed: Mapping[str, Any]) -> dict[str, Any]:
+    """The record's flag; a Ragged Store's is "no" without it, since only a Dense Store, or a Hybrid's Dense
+    Component, holds a Rho Matrix (opengwasdb store-format spec, `rho/`)."""
+    if build.get("layout") == "ragged" and observed.get("has_rho") is not True:
+        return cell(False)
+    return _flag(observed, "has_rho", null_gap=RHO_UNRECORDED)
 
 
 def utc_date(value: Any) -> str:
@@ -196,9 +202,9 @@ def row(bundle: release_bundle.Bundle) -> dict[str, Any]:
         observed_cells = {
             "store_bytes": _observed_count(observed, "store_bytes", null_gap=BACKFILL),
             "n_variants": _observed_count(observed, "n_variants", null_gap=COUNTS),
-            "top_hits": _top_hits(build, observed),
+            "top_hits": _top_hits(observed),
             "has_hm3": _flag(observed, "has_hm3", null_gap=HM3_UNRECORDED),
-            "has_rho": _flag(observed, "has_rho", null_gap="the recipe builds no Rho Matrix, so whether the Store holds one is unknown until opengwasdb#488"),
+            "has_rho": _has_rho(build, observed),
             "n_clumped": (cell(gap=CLUMPED) if observed.get("n_clumped") is None
                           else _observed_count(observed, "n_clumped", null_gap=CLUMPED)),
         }

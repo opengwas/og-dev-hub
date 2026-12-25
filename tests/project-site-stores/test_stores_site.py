@@ -99,7 +99,7 @@ class StoresScript(unittest.TestCase):
         self.assertNotIn("could not be drawn", text)
         for expected in ("OGS-00001", "dense-new", "62.1 GB", "AFR 1 · EUR 2 · unassigned 1",
                          "recorded from opengwasdb-stores#502's backfill", "counts come with opengwasdb#488",
-                         "not computed",
+                         "the recipe builds no Rho Matrix",
                          "not built yet (Release Status candidate)", "withdrawn",
                          "no record says how the HM3 step ended"):
             with self.subTest(expected=expected):
