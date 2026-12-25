@@ -48,14 +48,11 @@ operations dashboard's).
 activity in the repository, and the site then goes stale without warning. Re-enable
 it with `gh workflow enable site.yml -R opengwas/og-dev-hub`.
 
-### One-time switch to Actions (2026-11-24; the owner removes this list once done)
+### Left over from the switch to Actions
 
-The Pages source is still the `gh-pages` branch. In order:
-
-1. Switch the source: `gh api -X PUT repos/opengwas/og-dev-hub/pages -f build_type=workflow`
-2. Allow `main` to deploy: `gh api -X POST repos/opengwas/og-dev-hub/environments/github-pages/deployment-branch-policies -f name=main -f type=branch`
-3. Merge.
-4. After the first successful deploy, delete `gh-pages`: `gh api -X DELETE repos/opengwas/og-dev-hub/git/refs/heads/gh-pages`
+Pages has deployed from this workflow since the switch (`build_type: workflow`).
+The old `gh-pages` branch is no longer read and can be deleted:
+`gh api -X DELETE repos/opengwas/og-dev-hub/git/refs/heads/gh-pages`.
 
 ## What a build reads
 

@@ -49,12 +49,13 @@ external:
 repos:
   - {name: opengwasdb, visibility: public}
   - {name: opengwasdb-stores, visibility: public}
-  - {name: ogquery, visibility: null}            # new, opengwasdb#450
-  - {name: ogld, visibility: private, status: merging into opengwasdb, then archived}
+  - {name: ogquery, visibility: public}
+  - {name: ogld, visibility: private, status: "merging into opengwasdb, then archived"}
   - {name: ogdb-api, visibility: private}
   - {name: opengwas-gateway, visibility: private}
   - {name: opengwasdb-website, visibility: public}
   - {name: ogdb-dashboard, visibility: private}
+  - {name: opengwas-portal, visibility: private}
   - {name: og-dev-hub, visibility: public}
   - {name: agent-skills, visibility: public}
   - {name: opengwaspy, visibility: public}
@@ -75,20 +76,22 @@ containers:
   - {id: gwas_stores, name: GWAS Stores, repo: null, tech: Zarr v3 + SQLite + TSV on /data,
      summary: "Built and Reference-Completed GWAS Store Releases (OGS-*)."}
   # LD
-  - {id: ld_registry, name: LD Store Registry, repo: opengwasdb-stores, tech: in git (format decided in its first epic),
-     summary: "The curated record of every LD Store: panel, assembly, opengwasdb version, location, status."}
+  - {id: ld_registry, name: LD Store Registry, repo: opengwasdb-stores, tech: YAML records in git (stores/ld/OGL-*),
+     summary: "The curated record of every LD resource (LD Store, Genotype Store or LD panel): panel, assembly, opengwasdb version, location, status, and which is each ancestry's default."}
   - {id: ld_builds, name: LD Store builds, repo: opengwasdb-stores, tech: Python,
      summary: "The recipes that build each LD Store from its Source Panel, and the evidence for its release."}
   - {id: ld_stores, name: LD Stores, repo: null, tech: LD Store format on /data,
      summary: "One LD Store per (Source Panel, Reference Assembly)."}
   # Reading
-  - {id: ogquery, name: ogquery, repo: ogquery, tech: Python package (numpy, zarr, numcodecs),
+  - {id: ogquery, name: ogquery, repo: ogquery, tech: "Python package (numpy, zarr, numcodecs)",
      summary: "The one light read path for GWAS Stores and LD Stores: lookups, PheWAS, top hits, clump, proxies and LD matrices."}
   # Serving
   - {id: gateway, name: opengwas-gateway, repo: opengwas-gateway, tech: service,
      summary: "Authentication, keys, rate limiting, logging and routing in front of the Data API."}
   - {id: data_api, name: ogdb-api (Data API), repo: ogdb-api, tech: Python service,
      summary: "GWAS Store and LD Store queries as jobs, with scheduling, a results cache and ieugwasr/ieugwaspy compatibility endpoints."}
+  - {id: portal, name: opengwas-portal (Portal), repo: opengwas-portal, tech: web app,
+     summary: "The signed-in part of OpenGWAS: sign-in, the API token the gateway checks, and each user's tier and allowance."}
   # Clients and sites
   - {id: opengwaspy, name: opengwaspy, repo: opengwaspy, tech: Python package,
      summary: "The Data API and the gateway from Python, with an ieugwaspy-compatible layer."}
@@ -99,7 +102,7 @@ containers:
   - {id: ops_dashboard, name: ogdb-dashboard, repo: ogdb-dashboard, tech: web app,
      summary: "Running state for developers: the Data API's workers and queue, the server, the loaded catalog version, and audited operations."}
   - {id: dev_hub, name: Dev Hub, repo: og-dev-hub, tech: Static site (HTML and plain JS) built in CI,
-     summary: "Built state only: the GWAS Stores (and the LD Stores once og-dev-hub#10 lands), the architecture, and the decisions and terms, collected from every public repository. No plan and no epics."}
+     summary: "Built state only: the GWAS Stores and the LD resources, the architecture, and the decisions and terms, collected from every public repository. No plan and no epics."}
 
 container_relations:
   - [curator, gwas_generation, "selects sources and maps traits with"]
@@ -122,11 +125,13 @@ container_relations:
   - [ogquery, ld_stores, "reads"]
   - [researcher, tools, "analyses with"]
   - [researcher, website, "browses"]
+  - [researcher, portal, "signs in and generates an API token with"]
   - [tools, gateway, "query through"]
   - [opengwaspy, gateway, "calls"]
   - [opengwaspy, ogquery, "queries downloaded Stores through (its Local Source)"]
   - [opengwasr, gateway, "calls"]
   - [gateway, data_api, "routes to"]
+  - [gateway, portal, "checks the tokens issued by"]
   - [data_api, ogquery, "queries GWAS Stores and LD Stores through"]
   - [data_api, catalog, "loads"]
   - [website, catalog, "lists GWAS Stores from"]
