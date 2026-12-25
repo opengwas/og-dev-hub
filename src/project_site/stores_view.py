@@ -123,7 +123,9 @@ SUMMARY_CUT = 160  # the short description is cut to about this many characters
 TILE_FACTS = (("layout", "Layout"), ("coverage", "Coverage"), ("completion_state", "Completion"), ("format_version", "Format"),
               ("built_with", "Built with"), ("last_built", "Last built"), ("store_bytes", "Size on disk"), ("n_variants", "Variants"),
               ("n_analyses", "Analyses"), ("median_sample_size", "Median sample size"), ("ancestry", "Ancestry"),
-              ("top_hits", "Top hits"), ("has_hm3", "HM3"), ("has_rho", "Rho"))
+              ("top_hits", "Top hits"), ("has_hm3", "HM3"), ("has_rho", "Rho"), ("has_clumps", "Clumps step"),
+              ("n_loci_5e8", "5e-8 loci"), ("n_unclumped_5e8", "5e-8 unclumped"),
+              ("clumps_provenance", "Clumps LD Stores"))
 _SENTENCE_END = re.compile(r"[.!?](?=\s|$)")
 # A full stop after one of these does not end a sentence: "et al.", "e.g.", "i.e." or a single initial ("J. Smith").
 _ABBREVIATION = re.compile(r"(?:^|[\s(])(?:et al|e\.g|i\.e|[A-Za-z])\.$", re.IGNORECASE)
@@ -173,6 +175,19 @@ def _yes_no(value: Any) -> str:
     return "yes" if value else "no"
 
 
+def _clumps_ld_stores(value: list[dict[str, Any]]) -> str:
+    """Ancestry, chromosome for overrides, and a short identity for each recorded LD Store."""
+    stores = []
+    for identity in value:
+        ancestry = identity["ancestry"]
+        chromosome = identity["chromosome"]
+        prefix = f"{ancestry} {chromosome}" if chromosome else ancestry
+        name = identity["name"]
+        digest = identity["provenance_sha256"][:12]
+        stores.append(f"{prefix} {name} ({digest})" if name else f"{prefix} {digest}")
+    return " · ".join(stores)
+
+
 def _top_hits(value: Any) -> str:
     return " · ".join(f"p < {t['threshold']}: {count(t['count'])}" for t in value)
 
@@ -211,6 +226,10 @@ def inventory_row(row: Mapping[str, Any], url: str | None) -> dict[str, Any]:
         "top_hits": _cell(row.get("top_hits"), _top_hits),
         "has_hm3": _cell(row.get("has_hm3"), _yes_no),
         "has_rho": _cell(row.get("has_rho"), _yes_no),
+        "has_clumps": _cell(row.get("has_clumps"), lambda succeeded: "succeeded" if succeeded else "failed"),
+        "n_loci_5e8": _cell(row.get("n_loci_5e8"), count),
+        "n_unclumped_5e8": _cell(row.get("n_unclumped_5e8"), count),
+        "clumps_provenance": _cell(row.get("clumps_provenance"), _clumps_ld_stores),
         "n_clumped": _cell(row.get("n_clumped"), count),
         "n_analyses": _cell(n_analyses, count,
                             detail=f"{count(n_analyses['excluded'])} excluded rows not counted" if n_analyses.get("excluded") else None),
