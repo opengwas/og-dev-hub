@@ -101,7 +101,9 @@ class StoresScript(unittest.TestCase):
                          "recorded from opengwasdb-stores#502's backfill", "counts come with opengwasdb#488",
                          "the recipe builds no Rho Matrix",
                          "not built yet (Release Status candidate)", "withdrawn",
-                         "no record says how the HM3 step ended"):
+                         "no record says how the HM3 step ended",
+                         "What the statuses mean", "Accepted by a person as the frozen input to a build",
+                         "The Data API serves it."):
             with self.subTest(expected=expected):
                 self.assertIn(expected, text)
 

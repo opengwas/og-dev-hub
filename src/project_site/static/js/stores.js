@@ -43,6 +43,20 @@
     return el("p", { class: "counts" }, el("strong", {}, c.gwas_stores.text), " · ", el("strong", {}, c.ld_resources.text));
   }
 
+  /* What each status a tile can show means, in the registry's words: closed until asked for. */
+  function glossary(g) {
+    if (!g) return null;
+    function list(rows) {
+      return el("dl", { class: "status-glossary" }, rows.map(function (r) {
+        return [el("dt", {}, D.tag(r.status, r.tone)), el("dd", {}, r.meaning)];
+      }));
+    }
+    return el("details", { class: "panel glossary-panel" },
+      el("summary", {}, "What the statuses mean"),
+      el("h3", {}, "GWAS Stores: Release Status"), list(g.gwas),
+      el("h3", {}, "LD Stores and Genotype Stores"), list(g.ld));
+  }
+
   function ldSection(ld) {
     return [el("h2", { class: "section-heading" }, "LD resources"),
       ld.benchmarking ? D.alert("note", el("p", {}, ld.benchmarking)) : null,
@@ -58,7 +72,7 @@
   D.register("stores", function () {
     return D.json("stores").then(function (data) {
       if (!data.available) return D.unavailable(data, "The Stores");
-      return [D.collected(data), counts(data.counts),
+      return [D.collected(data), counts(data.counts), glossary(data.status_glossary),
         el("h2", { class: "section-heading" }, "GWAS Stores"), tiles(data.inventory, "store-"), ldSection(data.ld_resources)];
     });
   });

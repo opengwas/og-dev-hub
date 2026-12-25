@@ -22,6 +22,7 @@ import re
 from typing import Any, Mapping
 
 from ld_registry import panels as ld_panels, record as ld_record
+from ogstores import bundle as release_bundle
 from yardstick import result as yardstick_result
 
 from project_site import architecture_public, paths
@@ -630,6 +631,19 @@ def _envelope(doc: Document) -> dict[str, Any]:
     return out
 
 
+if set(STATUS_TONE) != set(release_bundle.RELEASE_STATUS_MEANINGS):
+    raise RuntimeError(f"Release Statuses are {sorted(release_bundle.RELEASE_STATUS_MEANINGS)}: say how each status is drawn")
+
+
+def status_glossary() -> dict[str, list[dict[str, Any]]]:
+    """What each status a tile can show means: opengwasdb-stores' words and order (`bundle.RELEASE_STATUS_MEANINGS`,
+    `ld_registry.record.STATUS_MEANINGS`), each with the tone its tiles draw it in. The hub writes none of it (ADR 0001)."""
+    return {
+        "gwas": [{"status": s, "meaning": m, "tone": STATUS_TONE[s]} for s, m in release_bundle.RELEASE_STATUS_MEANINGS.items()],
+        "ld": [{"status": s, "meaning": m, "tone": LD_STATUS_TONE[s]} for s, m in ld_record.STATUS_MEANINGS.items()],
+    }
+
+
 def stores_view(doc: Document) -> dict[str, Any]:
     """`data/stores.json` from the collected `stores.json`; a source that is not available says why."""
     out = _envelope(doc)
@@ -643,6 +657,7 @@ def stores_view(doc: Document) -> dict[str, Any]:
     }
     out["ld_resources"] = ld_resources_view(doc, commit)
     out["counts"] = counts(len(rows), out["ld_resources"])
+    out["status_glossary"] = status_glossary()
     out["inventory"] = [
         inventory_row(r, paths.github_url(paths.REGISTRY, commit, f"stores/{r['store_id']}/") if commit else None) for r in rows
     ]

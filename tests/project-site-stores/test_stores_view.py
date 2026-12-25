@@ -217,6 +217,22 @@ class TileTests(Fixture):
                 self.assertEqual(f["display"] == "n/a", f["na"])
 
 
+class StatusGlossaryTests(Fixture):
+    """What each status on the page means is opengwasdb-stores' to say, in its words and order (ADR 0001)."""
+
+    def test_the_glossary_is_the_owner_s_meanings_in_its_order(self) -> None:
+        from ld_registry import record as ld_record
+        from ogstores import bundle
+        glossary = self.view["status_glossary"]
+        self.assertEqual([(g["status"], g["meaning"]) for g in glossary["gwas"]], list(bundle.RELEASE_STATUS_MEANINGS.items()))
+        self.assertEqual([(g["status"], g["meaning"]) for g in glossary["ld"]], list(ld_record.STATUS_MEANINGS.items()))
+
+    def test_each_status_carries_the_tone_its_tiles_draw(self) -> None:
+        tones = {g["status"]: g["tone"] for g in self.view["status_glossary"]["gwas"]}
+        self.assertEqual(tones, stores_view.STATUS_TONE)
+        self.assertEqual({g["status"]: g["tone"] for g in self.view["status_glossary"]["ld"]}, stores_view.LD_STATUS_TONE)
+
+
 class GapTests(Fixture):
     """Seam 2: a Validation Record without #502's fields shows each as a gap naming its source, never as zero."""
 
