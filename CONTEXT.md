@@ -57,16 +57,23 @@ Archive per resource ([ADR 0006](docs/adr/0006-every-public-store-downloads-whol
 _Avoid_: store tarball, whole-store download, store bundle (a Release Bundle
 is something else).
 
+**CPRA**:
+The variant key every GWAS Store and LD Store shares from format 0.4.0,
+`chrom:pos:REF:ALT`: the variant's normalised VCF form on GRCh38, defined in
+opengwasdb's `CONTEXT.md` (opengwasdb ADR 0108). REF is the base GRCh38 carries
+there, read from the Byte Genome rather than taken from a source; indels are
+trimmed and left-aligned; ALT is the Effect Allele every statistic is signed
+for. Identity across repositories is the pair (Reference Assembly, CPRA), and
+ogquery's `to_cpra` is its one owner. A variant's rsid is the one dbSNP gives
+its CPRA (opengwasdb ADR 0110), so the CPRA, not the rsid, is the identifier.
+_Avoid_: ALID, for a 0.4.0 key; variant id, SNP id, chrpos, in writing that
+crosses repositories.
+
 **ALID**:
-Short for Alphabetic Variant ID: the variant key every GWAS Store and LD Store
-shares, `chr:pos:A1:A2`, defined in opengwasdb's `CONTEXT.md` (Variant
-Identity). Identity across repositories is the pair (Reference Assembly, ALID),
-and `A1` is the allele every effect and every LD r is signed against. The name
-comes from pleiodb, where `A1` was always the alphabetically first allele. That
-still holds for two alleles of one length, but a GWAS Store's indel puts the
-source's reference allele first (opengwasdb ADR 0079), so "alphabetic" names
-where the key came from, not a rule every ALID follows.
-_Avoid_: variant id, SNP id, chrpos, in writing that crosses repositories.
+The variant key of format 0.3 and earlier, `chr:pos:A1:A2` (Alphabetic Variant
+ID, from pleiodb), with every effect signed against `A1`. A 0.4.0 reader still
+reads those releases by it.
+_Avoid_: ALID, for a CPRA.
 
 ## The three kinds of state
 

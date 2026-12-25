@@ -41,7 +41,7 @@ class LoadSystemTests(unittest.TestCase):
     def test_the_real_system_yaml_loads(self) -> None:
         system = model.load_system((paths.repo_root() / "system.yaml").read_text(encoding="utf-8"))
         self.assertEqual(system["system"]["name"], "OpenGWAS")
-        self.assertEqual(len(system["containers"]), 17)
+        self.assertEqual(len(system["containers"]), 18)
         self.assertIn("ld_registry", {c["id"] for c in system["containers"]})
         self.assertEqual(system["repos"][0]["name"], "opengwasdb")
 

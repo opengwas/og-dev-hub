@@ -8,14 +8,15 @@ repositories are in this hub's [CONTEXT.md](./CONTEXT.md).
 | opengwasdb | `CONTEXT.md`: Store, Store Release, Analysis, Store Encoding, LD Reference Panel, ... Gains ogld's terms when ogld merges in |
 | opengwasdb-stores | `CONTEXT.md`: Store Release, Release Bundle, Manifest Generation, Analysis Resolution, Reference Completion, ... |
 | ogld *(merging into opengwasdb)* | `CONTEXT.md`: LD Store, Source Panel, Near Band, Proxy Index, Far Pairs, ... |
-| ogquery *(new, opengwasdb#450)* | *missing* |
+| ogquery | `CONTEXT.md`: ogquery, Variant Table Reader, Bundle Source, Byte Genome, CPRA Status, ... |
 | ogdb-api | *missing* |
 | opengwas-gateway | *missing* |
 | opengwasdb-website | *missing* |
 | ogdb-dashboard | *missing* |
 | agent-skills | *missing* |
 | opengwaspy | *missing* |
-| opengwasr | *missing* |
+| opengwasr | `GLOSSARY.md`, not `CONTEXT.md`: Analysis, Association, GWAS Store, Store Release, ... |
+| opengwas-portal | *missing* |
 
 ## Where contexts meet
 
